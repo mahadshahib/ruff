@@ -210,3 +210,20 @@ Module(
   |
 4 | f"{*yield x}"
   |     ^^^^^^^ Syntax Error: Unparenthesized yield expression cannot be used here
+
+
+## Semantic Syntax Errors
+
+  |
+2 | f"{*}"
+  |    ^ Syntax Error: Starred expression cannot be used here
+
+
+  |
+3 | f"{*x and y}"
+  |    ^^^^^^^^ Syntax Error: Starred expression cannot be used here
+
+
+  |
+4 | f"{*yield x}"
+  |    ^^^^^^^^ Syntax Error: Starred expression cannot be used here

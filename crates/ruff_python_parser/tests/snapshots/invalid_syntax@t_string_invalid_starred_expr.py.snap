@@ -210,3 +210,20 @@ Module(
   |
 5 | t"{*yield x}"
   |     ^^^^^^^ Syntax Error: Unparenthesized yield expression cannot be used here
+
+
+## Semantic Syntax Errors
+
+  |
+3 | t"{*}"
+  |    ^ Syntax Error: Starred expression cannot be used here
+
+
+  |
+4 | t"{*x and y}"
+  |    ^^^^^^^^ Syntax Error: Starred expression cannot be used here
+
+
+  |
+5 | t"{*yield x}"
+  |    ^^^^^^^^ Syntax Error: Starred expression cannot be used here

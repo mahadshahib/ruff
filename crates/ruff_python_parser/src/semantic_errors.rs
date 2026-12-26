@@ -564,6 +564,24 @@ impl SemanticSyntaxChecker {
         }
     }
 
+    /// Emit a [`SemanticSyntaxErrorKind::InvalidStarExpression`] for each interpolation in an f-string
+    /// or t-string whose expression is starred, including interpolations nested in format specs.
+    ///
+    /// CPython rejects these at compile time with "can't use starred expression here".
+    fn invalid_star_interpolations<'a, Ctx: SemanticSyntaxContext>(
+        elements: impl IntoIterator<Item = &'a ast::InterpolatedStringElement>,
+        ctx: &Ctx,
+    ) {
+        for element in elements {
+            if let ast::InterpolatedStringElement::Interpolation(interpolation) = element {
+                Self::invalid_star_expression(&interpolation.expression, ctx);
+                if let Some(format_spec) = &interpolation.format_spec {
+                    Self::invalid_star_interpolations(&format_spec.elements, ctx);
+                }
+            }
+        }
+    }
+
     fn multiple_star_expression<Ctx: SemanticSyntaxContext>(
         ctx: &Ctx,
         expr_ctx: ExprContext,
@@ -1021,6 +1039,27 @@ impl SemanticSyntaxChecker {
                         );
                     }
                 }
+            }
+            Expr::FString(ast::ExprFString { value, .. }) => {
+                // test_ok f_string_starred_tuple_element
+                // f"{*x,}"
+                // f"{(*x,)}"
+                // f"{[*x]}"
+
+                // test_err f_string_single_starred_element
+                // f"{*x}"
+                // f"{*x=}"
+                // f"{*x!r}"
+                // f"{x:{*y}}"
+                // f"{f'{*x}'}"
+                Self::invalid_star_interpolations(value.elements(), ctx);
+            }
+            Expr::TString(ast::ExprTString { value, .. }) => {
+                // test_err t_string_single_starred_element
+                // # parse_options: {"target-version": "3.14"}
+                // t"{*x}"
+                // t"{x:{*y}}"
+                Self::invalid_star_interpolations(value.elements(), ctx);
             }
             Expr::Yield(ast::ExprYield { value, .. }) => {
                 if let Some(value) = value {
